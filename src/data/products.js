@@ -1,4 +1,4 @@
-﻿export const products = [
+export const products = [
   {
     id: 1,
     name: "Cement OPC 53 Grade 50kg",
@@ -103,7 +103,19 @@
     supplier: "Bharat Cement Traders",
     lastRestocked: "2025-04-12",
   },
-];
+  {
+    id: 9,
+    name: "Hex Bolt & Nut Set M12 (Box of 100)",
+    sku: "HWR-009",
+    category: "Tools & Hardware",
+    currentStock: 85,
+    reorderPoint: 30,
+    unitPrice: 3200,
+    costPrice: 2600,
+    unit: "box",
+    supplier: "Shree Steel Corporation",
+    lastRestocked: "2025-04-24",
+  },];
 
 export function getStockStatus(product) {
   if (product.currentStock === 0) return "out";

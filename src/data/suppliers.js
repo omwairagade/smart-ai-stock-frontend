@@ -1,4 +1,4 @@
-﻿export const suppliers = [
+export const suppliers = [
   {
     id: 1,
     name: "Bharat Cement Traders",
@@ -27,7 +27,7 @@
     onTimeRate: 81,
     status: "active",
     paymentTerms: "Net 15",
-    productsSupplied: ["TMT Steel Rods 12mm", "Binding Wire"],
+    productsSupplied: ["TMT Steel Rods 12mm", "Binding Wire", "Hex Bolt & Nut Set M12"],
   },
   {
     id: 3,
