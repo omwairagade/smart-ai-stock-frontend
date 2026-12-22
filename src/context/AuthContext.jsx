@@ -1,4 +1,4 @@
-﻿import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 import { login as loginRequest, logout as logoutRequest } from "../services/authService";
 
 const AuthContext = createContext();
@@ -20,6 +20,17 @@ export function AuthProvider({ children }) {
       }
     }
     setLoading(false);
+  }, []);
+
+  useEffect(function () {
+    function handleUnauthorized() {
+      setUser(null);
+      localStorage.removeItem(STORAGE_KEY);
+    }
+    window.addEventListener("stocksync:unauthorized", handleUnauthorized);
+    return function () {
+      window.removeEventListener("stocksync:unauthorized", handleUnauthorized);
+    };
   }, []);
 
   function login(email, password) {
