@@ -1,7 +1,7 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { X } from "lucide-react";
 
-export default function ProductFormModal({ product, onClose, onSave }) {
+export default function ProductFormModal({ product, onClose, onSave, categories, suppliers }) {
   const [form, setForm] = useState(
     product || {
       name: "",
@@ -34,6 +34,19 @@ export default function ProductFormModal({ product, onClose, onSave }) {
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
+
+  function getOptions(fieldName) {
+    var list = null;
+    if (fieldName === "category") list = categories;
+    if (fieldName === "supplier") list = suppliers;
+    if (!Array.isArray(list) || list.length === 0) return null;
+    var options = list.slice();
+    var current = form[fieldName];
+    if (current && options.indexOf(current) === -1) {
+      options.push(current);
+    }
+    return options;
+  }
 
   function validate() {
     var newErrors = {};
@@ -85,13 +98,16 @@ export default function ProductFormModal({ product, onClose, onSave }) {
             {fields.map((f) => (
               <div key={f.name} className={f.name === "name" ? "col-span-2" : ""}>
                 <label className="text-xs text-textSecondary mb-1.5 block">{f.label}</label>
-                <input
-                  type={f.type}
-                  name={f.name}
-                  value={form[f.name]}
-                  onChange={handleChange}
-                  className={"w-full bg-surfaceLight border rounded-lg px-3 py-2 text-sm text-textPrimary focus:outline-none focus:ring-1 " + (errors[f.name] ? "border-danger focus:ring-danger/50" : "border-border focus:ring-primary/50")}
-                />
+                {getOptions(f.name) ? (
+                  <select name={f.name} value={form[f.name]} onChange={handleChange} className={"w-full bg-surfaceLight border rounded-lg px-3 py-2 text-sm text-textPrimary focus:outline-none focus:ring-1 " + (errors[f.name] ? "border-danger focus:ring-danger/50" : "border-border focus:ring-primary/50")}>
+                    <option value="">{"Select " + f.label.toLowerCase()}</option>
+                    {getOptions(f.name).map((opt) => (
+                      <option key={opt} value={opt}>{opt}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input type={f.type} name={f.name} value={form[f.name]} onChange={handleChange} className={"w-full bg-surfaceLight border rounded-lg px-3 py-2 text-sm text-textPrimary focus:outline-none focus:ring-1 " + (errors[f.name] ? "border-danger focus:ring-danger/50" : "border-border focus:ring-primary/50")} />
+                )}
                 {errors[f.name] && <p className="text-xs text-danger mt-1">{errors[f.name]}</p>}
               </div>
             ))}

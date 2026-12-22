@@ -1,13 +1,22 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import DashboardLayout from "../components/layout/DashboardLayout";
 import ProductTable from "../components/inventory/ProductTable";
 import ProductFormModal from "../components/inventory/ProductFormModal";
 import ConfirmDialog from "../components/common/ConfirmDialog";
 import Skeleton from "../components/common/Skeleton";
 import { getProducts, getStockStatus, addProduct, updateProduct, deleteProduct } from "../services/productService";
+import { getSuppliers } from "../services/supplierService";
 import { Search, Plus, Package, AlertTriangle, XCircle, DollarSign } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 
+var PRODUCT_CATEGORIES = [
+  "Cement & Concrete",
+  "Steel & Metal",
+  "Plumbing",
+  "Electrical",
+  "Paints & Finishes",
+  "Tools & Hardware",
+];
 export default function Inventory() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -16,6 +25,7 @@ export default function Inventory() {
   const [showModal, setShowModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [supplierNames, setSupplierNames] = useState([]);
 
   useEffect(() => {
     getProducts().then((data) => {
@@ -24,6 +34,11 @@ export default function Inventory() {
     });
   }, []);
 
+  useEffect(() => {
+    getSuppliers().then((list) => {
+      setSupplierNames(list.map((s) => s.name));
+    });
+  }, []);
   if (loading) {
     return (
       <DashboardLayout>
@@ -200,7 +215,7 @@ export default function Inventory() {
 
       {showModal && (
         <ProductFormModal
-          product={editingProduct}
+          product={editingProduct} categories={PRODUCT_CATEGORIES} suppliers={supplierNames}
           onClose={() => { setShowModal(false); setEditingProduct(null); }}
           onSave={handleSave}
         />
