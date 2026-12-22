@@ -6,7 +6,7 @@ import ConfirmDialog from "../components/common/ConfirmDialog";
 import Skeleton from "../components/common/Skeleton";
 import { getProducts, getStockStatus, addProduct, updateProduct, deleteProduct } from "../services/productService";
 import { getSuppliers } from "../services/supplierService";
-import { Search, Plus, Package, AlertTriangle, XCircle, DollarSign } from "lucide-react";
+import { Search, Plus, Package, AlertTriangle, XCircle, IndianRupee } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 
 var PRODUCT_CATEGORIES = [
@@ -174,7 +174,7 @@ export default function Inventory() {
         </div>
         <div className="bg-surface border border-border rounded-2xl p-4">
           <div className="flex items-center gap-2 mb-1">
-            <DollarSign className="w-4 h-4 text-success" />
+            <IndianRupee className="w-4 h-4 text-success" />
             <p className="text-xs text-textMuted">Stock Value</p>
           </div>
           <p className="text-xl font-bold text-textPrimary">Rs {totalValue.toLocaleString()}</p>

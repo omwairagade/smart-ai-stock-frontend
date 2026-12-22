@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import DashboardLayout from "../components/layout/DashboardLayout";
 import StatCard from "../components/dashboard/StatCard";
@@ -10,10 +10,10 @@ import ModuleGrid from "../components/dashboard/ModuleGrid";
 import Skeleton from "../components/common/Skeleton";
 import { getDashboardStats } from "../services/dashboardService";
 import { useAuth } from "../context/AuthContext";
-import { DollarSign, Users, ClipboardList, AlertTriangle } from "lucide-react";
+import { IndianRupee, Users, ClipboardList, AlertTriangle } from "lucide-react";
 
 var iconMap = {
-  inventory: DollarSign,
+  inventory: IndianRupee,
   suppliers: Users,
   orders: ClipboardList,
   lowstock: AlertTriangle,
