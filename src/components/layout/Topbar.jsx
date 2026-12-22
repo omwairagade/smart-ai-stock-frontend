@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { Search, Bell, ChevronDown } from "lucide-react";
 import ThemeToggle from "../common/ThemeToggle";
@@ -47,14 +47,14 @@ function Topbar() {
 
   return (
     <header className="sticky top-0 z-20 bg-surface border-b border-border">
-      <div className="flex items-center justify-between px-6 py-4">
-        <div className="flex items-center gap-2 text-sm">
-          <span className="text-textMuted">Workspace</span>
-          <span className="text-textMuted">/</span>
-          <span className="text-textPrimary font-semibold">{currentLabel}</span>
+      <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4">
+        <div className="flex items-center gap-2 text-sm min-w-0">
+          <span className="hidden sm:inline text-textMuted">Workspace</span>
+          <span className="hidden sm:inline text-textMuted">/</span>
+          <span className="text-textPrimary font-semibold truncate">{currentLabel}</span>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
           <button className="text-textSecondary hover:text-textPrimary transition-colors">
             <Search size={20} />
           </button>
