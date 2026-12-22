@@ -45,10 +45,25 @@ if (savedCredentials) {
   mockUser.email = savedCredentials.email;
 }
 
+function getSessionUser() {
+  var user = Object.assign({}, mockUser);
+  try {
+    var saved = localStorage.getItem("stocksync_profile");
+    if (saved) {
+      var parsed = JSON.parse(saved);
+      if (parsed && parsed.name) {
+        user.name = parsed.name;
+      }
+    }
+  } catch (e) {
+    // storage unavailable, fall back to default name
+  }
+  return user;
+}
 export function login(email, password) {
   if (email === mockCredentials.email && password === mockCredentials.password) {
     var response = {
-      user: mockUser,
+      user: getSessionUser(),
       token: "mock-token-" + Date.now(),
     };
     return simulateRequest(response, 700);
