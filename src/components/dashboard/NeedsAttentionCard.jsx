@@ -1,4 +1,5 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { AlertTriangle, ClipboardList, UserCheck, Loader2 } from "lucide-react";
 import { getAttentionAlerts } from "../../services/dashboardService";
 
@@ -8,8 +9,14 @@ var iconMap = {
   supplier: UserCheck,
 };
 
+var alertRoutes = {
+  reorder: "/reorder",
+  po: "/purchases",
+  supplier: "/evaluation",
+};
 export default function NeedsAttentionCard() {
   const [alerts, setAlerts] = useState(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     getAttentionAlerts().then((data) => {
@@ -32,7 +39,7 @@ export default function NeedsAttentionCard() {
           <p className="text-sm font-semibold text-textPrimary">Needs Attention</p>
           <p className="text-xs text-textMuted">Exceptions across your operation</p>
         </div>
-        <span className="text-xs text-primary cursor-pointer">View all</span>
+        <span onClick={function () { navigate("/notifications"); }} className="text-xs text-primary cursor-pointer">View all</span>
       </div>
 
       <div className="space-y-2">
@@ -41,7 +48,7 @@ export default function NeedsAttentionCard() {
           const iconColor = "text-" + a.color;
           const Icon = iconMap[a.key];
           return (
-            <div key={a.key} className="flex items-center gap-3 p-2 rounded-lg hover:bg-surfaceLight cursor-pointer">
+            <div key={a.key} onClick={function () { navigate(alertRoutes[a.key] || "/notifications"); }} className="flex items-center gap-3 p-2 rounded-lg hover:bg-surfaceLight cursor-pointer">
               <div className={"w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 " + iconBg}>
                 <Icon className={"w-4 h-4 " + iconColor} />
               </div>
