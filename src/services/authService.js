@@ -1,4 +1,4 @@
-import { simulateRequest, simulateError } from "./api";
+import { simulateRequest, simulateError, apiClient, isRealApi, setToken, clearToken } from "./api";
 
 var STORAGE_KEY = "stocksync_credentials";
 
@@ -60,7 +60,7 @@ function getSessionUser() {
   }
   return user;
 }
-export function login(email, password) {
+function mockLogin(email, password) {
   if (email === mockCredentials.email && password === mockCredentials.password) {
     var response = {
       user: getSessionUser(),
@@ -71,11 +71,11 @@ export function login(email, password) {
   return simulateError({ message: "Invalid email or password" }, 700);
 }
 
-export function logout() {
+function mockLogout() {
   return simulateRequest({ success: true }, 200);
 }
 
-export function changePassword(currentPassword, newPassword) {
+function mockChangePassword(currentPassword, newPassword) {
   if (currentPassword !== mockCredentials.password) {
     return simulateError({ message: "Current password is incorrect" }, 600);
   }
@@ -84,9 +84,62 @@ export function changePassword(currentPassword, newPassword) {
   return simulateRequest({ success: true }, 600);
 }
 
-export function updateEmail(newEmail) {
+function mockUpdateEmail(newEmail) {
   mockCredentials.email = newEmail;
   mockUser.email = newEmail;
   saveCredentials();
   return simulateRequest({ success: true }, 400);
+}
+
+// ---------------------------------------------------------------
+// Public API: real backend when isRealApi("auth"), otherwise the mock above
+// ---------------------------------------------------------------
+export function login(email, password) {
+  if (!isRealApi("auth")) {
+    return mockLogin(email, password);
+  }
+  return apiClient
+    .post("/api/auth/login", { email: email, password: password })
+    .then(function (res) {
+      setToken(res.data.token);
+      return res.data;
+    });
+}
+
+export function logout() {
+  if (!isRealApi("auth")) {
+    return mockLogout();
+  }
+  return apiClient
+    .post("/api/auth/logout")
+    .catch(function () {
+      // sign out locally even if the server call fails
+    })
+    .then(function () {
+      clearToken();
+      return { success: true };
+    });
+}
+
+export function changePassword(currentPassword, newPassword) {
+  if (!isRealApi("auth")) {
+    return mockChangePassword(currentPassword, newPassword);
+  }
+  return apiClient
+    .post("/api/auth/change-password", {
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    })
+    .then(function (res) {
+      return res.data;
+    });
+}
+
+export function updateEmail(newEmail) {
+  if (!isRealApi("auth")) {
+    return mockUpdateEmail(newEmail);
+  }
+  return apiClient.put("/api/auth/email", { email: newEmail }).then(function (res) {
+    return res.data;
+  });
 }
