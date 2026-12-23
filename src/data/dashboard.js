@@ -1,12 +1,12 @@
-﻿export var dashboardStats = [
-  { key: "inventory", label: "Total Inventory Value", value: "$2.84M", change: "12.6% vs last month", trend: "up", color: "primary" },
-  { key: "suppliers", label: "Active Suppliers", value: "128", change: "4.2% vs last month", trend: "up", color: "info" },
-  { key: "orders", label: "Open Purchase Orders", value: "47", change: "8.1% vs last month", trend: "down", color: "warning" },
-  { key: "lowstock", label: "Low Stock Items", value: "23", change: "16.4% vs last month", trend: "down", color: "danger" },
+export var dashboardStats = [
+  { key: "inventory", label: "Total Inventory Value", value: "Rs 6,24,200", change: "12.6% vs last month", trend: "up", color: "primary" },
+  { key: "suppliers", label: "Active Suppliers", value: "3", change: "4.2% vs last month", trend: "up", color: "info" },
+  { key: "orders", label: "Open Purchase Orders", value: "3", change: "8.1% vs last month", trend: "down", color: "warning" },
+  { key: "lowstock", label: "Low Stock Items", value: "3", change: "16.4% vs last month", trend: "down", color: "danger" },
 ];
 
 export var inventoryValueSummary = {
-  total: "$2,843,920",
+  total: "Rs 6,24,200",
   changePercent: "12.6%",
   badge: "Healthy",
   series: [
@@ -19,18 +19,18 @@ export var inventoryValueSummary = {
 };
 
 export var stockDistribution = {
-  healthyPercent: 68,
+  healthyPercent: 56,
   segments: [
-    { name: "Healthy", value: 1842, color: "#2DD4BF" },
-    { name: "Low stock", value: 23, color: "#F59E0B" },
-    { name: "Out of stock", value: 7, color: "#F43F5E" },
+    { name: "Healthy", value: 5, color: "#2DD4BF" },
+    { name: "Low stock", value: 3, color: "#F59E0B" },
+    { name: "Out of stock", value: 1, color: "#F43F5E" },
   ],
 };
 
 export var attentionAlerts = [
-  { key: "reorder", color: "danger", title: "23 items below reorder point", sub: "Smart Reorder System - 8 min ago" },
-  { key: "po", color: "warning", title: "5 purchase orders need review", sub: "Purchase Management - 24 min ago" },
-  { key: "supplier", color: "info", title: "Supplier review due for Q2", sub: "Supplier Evaluation - Today" },
+  { key: "reorder", color: "danger", title: "4 items at or below reorder point", sub: "Smart Reorder System" },
+  { key: "po", color: "warning", title: "1 purchase order needs review", sub: "Purchase Management" },
+  { key: "supplier", color: "info", title: "1 supplier marked at-risk", sub: "Supplier Evaluation" },
 ];
 
 export var aiForecastSummary = {
