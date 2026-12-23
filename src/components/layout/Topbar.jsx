@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { Search, Bell, ChevronDown } from "lucide-react";
 import ThemeToggle from "../common/ThemeToggle";
 import { useNotifications } from "../../context/NotificationContext";
+import { useAuth } from "../../context/AuthContext";
 import NotificationDropdown from "../notifications/NotificationDropdown";
 import ProfileDropdown from "./ProfileDropdown";
 
@@ -23,12 +24,16 @@ var pathLabels = {
 function Topbar() {
   const location = useLocation();
   const { unreadCount } = useNotifications();
+  const { user } = useAuth();
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const notifRef = useRef(null);
   const profileRef = useRef(null);
 
   var currentLabel = pathLabels[location.pathname] || "Overview";
+  var userName = user && user.name ? user.name : "Guest";
+  var userRole = user && user.role ? user.role : "Admin";
+  var userInitials = userName.split(" ").filter(function (part) { return part; }).slice(0, 2).map(function (part) { return part.charAt(0).toUpperCase(); }).join("") || "U";
 
   useEffect(function () {
     function handleClickOutside(e) {
@@ -82,11 +87,11 @@ function Topbar() {
               className="flex items-center gap-2 pl-3 border-l border-border"
             >
               <div className="w-9 h-9 rounded-full bg-warning/20 text-warning flex items-center justify-center text-sm font-bold">
-                OW
+                {userInitials}
               </div>
               <div className="hidden sm:block text-left">
-                <p className="text-sm font-semibold text-textPrimary leading-tight">Om Wairagade</p>
-                <p className="text-xs text-textMuted leading-tight">Admin</p>
+                <p className="text-sm font-semibold text-textPrimary leading-tight truncate max-w-[140px]">{userName}</p>
+                <p className="text-xs text-textMuted leading-tight">{userRole}</p>
               </div>
               <ChevronDown size={16} className="hidden sm:block text-textMuted" />
             </button>
