@@ -1,10 +1,10 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import DashboardLayout from "../components/layout/DashboardLayout";
 import { useNotifications } from "../context/NotificationContext";
 import NotificationItem from "../components/notifications/NotificationItem";
 import Skeleton from "../components/common/Skeleton";
-import { CheckCheck, Bell } from "lucide-react";
+import { CheckCheck, Bell, AlertCircle } from "lucide-react";
 
 var filters = [
   { key: "all", label: "All" },
@@ -17,7 +17,7 @@ var filters = [
 
 function Notifications() {
   const navigate = useNavigate();
-  const { notifications, unreadCount, loading, markAsRead, markAllAsRead } = useNotifications();
+  const { notifications, unreadCount, loading, loadError, reload, markAsRead, markAllAsRead } = useNotifications();
   const [activeFilter, setActiveFilter] = useState("all");
 
   if (loading) {
@@ -57,6 +57,23 @@ function Notifications() {
     );
   }
 
+  if (loadError) {
+    return (
+      <DashboardLayout>
+        <div className="bg-surface border border-border rounded-xl p-8 flex flex-col items-center text-center gap-3">
+          <AlertCircle size={32} className="text-danger" />
+          <p className="text-sm font-semibold text-textPrimary">Could not load notifications</p>
+          <p className="text-xs text-textMuted">Check your connection and try again.</p>
+          <button
+            onClick={reload}
+            className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-semibold hover:opacity-90 transition"
+          >
+            Try again
+          </button>
+        </div>
+      </DashboardLayout>
+    );
+  }
   var filtered = notifications.filter(function (n) {
     if (activeFilter === "all") return true;
     if (activeFilter === "unread") return !n.read;
