@@ -1,11 +1,11 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import DashboardLayout from "../components/layout/DashboardLayout";
 import { getReports, generateReport } from "../services/reportService";
 import ReportTypeIcon from "../components/reports/ReportTypeIcon";
 import Skeleton from "../components/common/Skeleton";
 import { downloadReport } from "../utils/downloadReport";
-import { FileBarChart2, CalendarClock, Layers, Download, Plus, X } from "lucide-react";
+import { FileBarChart2, CalendarClock, Layers, Download, Plus, X, AlertCircle } from "lucide-react";
 
 var categories = ["All", "Inventory", "Suppliers", "Purchases", "Forecasting", "Financial"];
 
@@ -102,11 +102,23 @@ function Reports() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [showModal, setShowModal] = useState(false);
 
+  const [loadError, setLoadError] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  function loadData() {
+    setLoading(true);
+    setLoadError(false);
+    getReports()
+      .then(function (data) {
+        setReports(data);
+        setLoading(false);
+      })
+      .catch(function () {
+        setLoadError(true);
+        setLoading(false);
+      });
+  }
   useEffect(function () {
-    getReports().then(function (data) {
-      setReports(data);
-      setLoading(false);
-    });
+    loadData();
   }, []);
 
   if (loading) {
@@ -158,6 +170,23 @@ function Reports() {
     );
   }
 
+  if (loadError) {
+    return (
+      <DashboardLayout>
+        <div className="bg-surface border border-border rounded-xl p-8 flex flex-col items-center text-center gap-3">
+          <AlertCircle size={32} className="text-danger" />
+          <p className="text-sm font-semibold text-textPrimary">Could not load reports</p>
+          <p className="text-xs text-textMuted">Check your connection and try again.</p>
+          <button
+            onClick={loadData}
+            className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-semibold hover:opacity-90 transition"
+          >
+            Try again
+          </button>
+        </div>
+      </DashboardLayout>
+    );
+  }
   var filtered = reports.filter(function (r) {
     return activeCategory === "All" || r.category === activeCategory;
   });
@@ -191,11 +220,18 @@ function Reports() {
   }
 
   function handleGenerate(data) {
-    generateReport(data).then(function (newReport) {
-      setReports([newReport].concat(reports));
-      setShowModal(false);
-      toast.success("Report generated successfully");
-    });
+    if (generating) return;
+    setGenerating(true);
+    generateReport(data)
+      .then(function (newReport) {
+        setReports([newReport].concat(reports));
+        setShowModal(false);
+        toast.success("Report generated successfully");
+      })
+      .catch(function () {})
+      .then(function () {
+        setGenerating(false);
+      });
   }
 
   return (
@@ -249,7 +285,7 @@ function Reports() {
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-textMuted">
               <FileBarChart2 size={32} className="mb-3 opacity-40" />
-              <p className="text-sm">No reports in this category</p>
+              <p className="text-sm">{activeCategory === "All" ? "No reports yet. Click Generate New Report to create one." : "No reports in this category"}</p>
             </div>
           ) : (
             filtered.map(function (r) {
