@@ -1,11 +1,9 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { X } from "lucide-react";
-import { suppliers } from "../../data/suppliers";
-import { purchaseOrders } from "../../data/purchaseOrders";
 
 var typeOptions = ["call", "email", "whatsapp", "meeting", "note"];
 
-function LogCommunicationModal({ onClose, onSave }) {
+function LogCommunicationModal({ onClose, onSave, suppliers = [], orders = [] }) {
   const [supplierId, setSupplierId] = useState(suppliers[0] ? suppliers[0].id : "");
   const [poId, setPoId] = useState("");
   const [type, setType] = useState("call");
@@ -15,7 +13,7 @@ function LogCommunicationModal({ onClose, onSave }) {
   const [followUpDate, setFollowUpDate] = useState("");
   const [errors, setErrors] = useState({});
 
-  var relatedPOs = purchaseOrders.filter(function (po) {
+  var relatedPOs = orders.filter(function (po) {
     return po.supplier === (suppliers.find(function (s) { return s.id === Number(supplierId); }) || {}).name;
   });
 

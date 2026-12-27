@@ -1,8 +1,9 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import DashboardLayout from "../components/layout/DashboardLayout";
 import { getCommunicationLogs, logCommunication } from "../services/communicationService";
 import { getSuppliers } from "../services/supplierService";
+import { getPurchaseOrders } from "../services/orderService";
 import LogItem from "../components/communication/LogItem";
 import LogCommunicationModal from "../components/communication/LogCommunicationModal";
 import Skeleton from "../components/common/Skeleton";
@@ -21,17 +22,30 @@ function CommunicationLog() {
   const [logs, setLogs] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [orders, setOrders] = useState([]);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [supplierFilter, setSupplierFilter] = useState("all");
   const [showModal, setShowModal] = useState(false);
 
+  function loadData() {
+    setLoading(true);
+    setLoadError(false);
+    Promise.all([getCommunicationLogs(), getSuppliers(), getPurchaseOrders()])
+      .then(function (results) {
+        setLogs(results[0]);
+        setSuppliers(results[1]);
+        setOrders(results[2]);
+        setLoading(false);
+      })
+      .catch(function () {
+        setLoadError(true);
+        setLoading(false);
+      });
+  }
   useEffect(function () {
-    Promise.all([getCommunicationLogs(), getSuppliers()]).then(function (results) {
-      setLogs(results[0]);
-      setSuppliers(results[1]);
-      setLoading(false);
-    });
+    loadData();
   }, []);
 
   if (loading) {
@@ -88,6 +102,23 @@ function CommunicationLog() {
     );
   }
 
+  if (loadError) {
+    return (
+      <DashboardLayout>
+        <div className="bg-surface border border-border rounded-xl p-8 flex flex-col items-center text-center gap-3">
+          <AlertCircle size={32} className="text-danger" />
+          <p className="text-sm font-semibold text-textPrimary">Could not load communications</p>
+          <p className="text-xs text-textMuted">Check your connection and try again.</p>
+          <button
+            onClick={loadData}
+            className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-semibold hover:opacity-90 transition"
+          >
+            Try again
+          </button>
+        </div>
+      </DashboardLayout>
+    );
+  }
   var sortedLogs = logs.slice().sort(function (a, b) {
     return new Date(b.date) - new Date(a.date);
   });
@@ -124,7 +155,7 @@ function CommunicationLog() {
       setLogs([savedLog].concat(logs));
       setShowModal(false);
       toast.success("Communication logged successfully");
-    });
+    }).catch(function () {});
   }
 
   return (
@@ -216,6 +247,8 @@ function CommunicationLog() {
         <LogCommunicationModal
           onClose={function () { setShowModal(false); }}
           onSave={handleSaveLog}
+          suppliers={suppliers}
+          orders={orders}
         />
       )}
     </DashboardLayout>
