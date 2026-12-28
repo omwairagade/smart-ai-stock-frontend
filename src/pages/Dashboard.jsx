@@ -7,6 +7,7 @@ import StockDistributionChart from "../components/dashboard/StockDistributionCha
 import NeedsAttentionCard from "../components/dashboard/NeedsAttentionCard";
 import AIDemandForecastCard from "../components/dashboard/AIDemandForecastCard";
 import ModuleGrid from "../components/dashboard/ModuleGrid";
+import LowStockBanner from "../components/dashboard/LowStockBanner";
 import Skeleton from "../components/common/Skeleton";
 import { getDashboardStats } from "../services/dashboardService";
 import { useAuth } from "../context/AuthContext";
@@ -132,6 +133,7 @@ export default function Dashboard() {
           + New Purchase Order
         </button>
       </div>
+      <LowStockBanner />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         {stats.map((s) => (
           <StatCard
