@@ -1,10 +1,16 @@
-﻿import { profileData, businessData, notificationPrefs } from "../data/settings";
-import { simulateRequest } from "./api";
+import { profileData, businessData, notificationPrefs } from "../data/settings";
+import { simulateRequest, apiClient, isRealApi } from "./api";
+import toast from "react-hot-toast";
 
 var PROFILE_KEY = "stocksync_profile";
 var BUSINESS_KEY = "stocksync_business";
 var PREFS_KEY = "stocksync_notification_prefs";
 var CREDENTIALS_KEY = "stocksync_credentials";
+
+function failWith(error) {
+  toast.error((error && error.message) || "Something went wrong", { id: "settings-error" });
+  return Promise.reject(error);
+}
 
 function readStorage(key) {
   try {
@@ -74,31 +80,84 @@ function buildPrefs() {
 }
 
 export function getProfile() {
-  return simulateRequest(buildProfile());
+  if (!isRealApi("settings")) {
+    return simulateRequest(buildProfile());
+  }
+  return apiClient
+    .get("/api/settings/profile")
+    .then(function (res) {
+      return res.data;
+    })
+    .catch(failWith);
 }
 
 export function getBusiness() {
-  return simulateRequest(buildBusiness());
+  if (!isRealApi("settings")) {
+    return simulateRequest(buildBusiness());
+  }
+  return apiClient
+    .get("/api/settings/business")
+    .then(function (res) {
+      return res.data;
+    })
+    .catch(failWith);
 }
 
 export function getNotificationPrefs() {
-  return simulateRequest(buildPrefs());
+  if (!isRealApi("settings")) {
+    return simulateRequest(buildPrefs());
+  }
+  return apiClient
+    .get("/api/settings/notification-preferences")
+    .then(function (res) {
+      return res.data;
+    })
+    .catch(failWith);
 }
 
 export function updateProfile(data) {
-  var toSave = Object.assign({}, data, { initials: makeInitials(data.name) });
-  writeStorage(PROFILE_KEY, toSave);
-  return simulateRequest(toSave, 600);
+  if (!isRealApi("settings")) {
+    var toSave = Object.assign({}, data, { initials: makeInitials(data.name) });
+    writeStorage(PROFILE_KEY, toSave);
+    return simulateRequest(toSave, 600);
+  }
+  // The server ignores role, email and initials. Email changes go through auth.
+  var body = { name: data.name, phone: data.phone };
+  return apiClient
+    .put("/api/settings/profile", body)
+    .then(function (res) {
+      return res.data;
+    })
+    .catch(failWith);
 }
 
 export function updateBusiness(data) {
-  writeStorage(BUSINESS_KEY, data);
-  return simulateRequest(data, 600);
+  if (!isRealApi("settings")) {
+    writeStorage(BUSINESS_KEY, data);
+    return simulateRequest(data, 600);
+  }
+  return apiClient
+    .put("/api/settings/business", data)
+    .then(function (res) {
+      return res.data;
+    })
+    .catch(failWith);
 }
 
 export function updateNotificationPrefs(data) {
-  writeStorage(PREFS_KEY, data);
-  return simulateRequest(data, 400);
+  if (!isRealApi("settings")) {
+    writeStorage(PREFS_KEY, data);
+    return simulateRequest(data, 400);
+  }
+  var body = data.map(function (p) {
+    return { id: p.id, enabled: p.enabled };
+  });
+  return apiClient
+    .put("/api/settings/notification-preferences", body)
+    .then(function (res) {
+      return res.data;
+    })
+    .catch(failWith);
 }
 
 export function updatePassword(data) {

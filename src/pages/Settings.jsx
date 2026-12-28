@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import DashboardLayout from "../components/layout/DashboardLayout";
 import SettingsTabs from "../components/settings/SettingsTabs";
@@ -14,7 +14,7 @@ import {
   updateBusiness as updateBusinessRequest,
   updateNotificationPrefs as updateNotificationPrefsRequest,
 } from "../services/settingsService";
-import { User, Building2, Bell, Shield, Save, Eye, EyeOff, Loader2 } from "lucide-react";
+import { User, Building2, Bell, Shield, Save, Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
 
 var tabs = [
   { key: "profile", label: "Profile", icon: User },
@@ -22,6 +22,10 @@ var tabs = [
   { key: "notifications", label: "Notifications", icon: Bell },
   { key: "security", label: "Security", icon: Shield },
 ];
+
+function isEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
 
 function Field({ label, value, onChange, type }) {
   return (
@@ -41,21 +45,37 @@ function Settings() {
   const { updateUser } = useAuth();
   const [activeTab, setActiveTab] = useState("profile");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [profile, setProfile] = useState(null);
+  const [savedEmail, setSavedEmail] = useState("");
   const [business, setBusiness] = useState(null);
   const [prefs, setPrefs] = useState([]);
   const [showPassword, setShowPassword] = useState(false);
   const [passwords, setPasswords] = useState({ current: "", next: "", confirm: "" });
   const [passwordLoading, setPasswordLoading] = useState(false);
   const [profileLoading, setProfileLoading] = useState(false);
+  const [businessLoading, setBusinessLoading] = useState(false);
+  const [prefsLoading, setPrefsLoading] = useState(false);
+
+  function loadData() {
+    setLoading(true);
+    setLoadError(false);
+    Promise.all([getProfile(), getBusiness(), getNotificationPrefs()])
+      .then(function (results) {
+        setProfile(results[0]);
+        setSavedEmail(results[0].email);
+        setBusiness(results[1]);
+        setPrefs(results[2]);
+        setLoading(false);
+      })
+      .catch(function () {
+        setLoadError(true);
+        setLoading(false);
+      });
+  }
 
   useEffect(function () {
-    Promise.all([getProfile(), getBusiness(), getNotificationPrefs()]).then(function (results) {
-      setProfile(results[0]);
-      setBusiness(results[1]);
-      setPrefs(results[2]);
-      setLoading(false);
-    });
+    loadData();
   }, []);
 
   function updateProfile(field, value) {
@@ -75,36 +95,83 @@ function Settings() {
     }));
   }
 
-  function handleSave(section) {
-    if (section === "Profile") {
-      setProfileLoading(true);
-      updateProfileRequest(profile)
-        .then(function () {
-          return updateEmail(profile.email);
-        })
-        .then(function () {
-          updateUser({ name: profile.name, email: profile.email });
-          setProfileLoading(false);
-          toast.success("Profile updated successfully");
-        })
-        .catch(function () {
-          setProfileLoading(false);
-          toast.error("Failed to update profile");
-        });
+  function handleProfileSave() {
+    if (profileLoading) return;
+    var name = profile.name.trim();
+    var email = profile.email.trim();
+    if (!name) {
+      toast.error("Name is required");
       return;
     }
-    if (section === "Business details") {
-      updateBusinessRequest(business).then(function () {
+    if (!isEmail(email)) {
+      toast.error("Enter a valid email address");
+      return;
+    }
+    var emailChanged = email.toLowerCase() !== String(savedEmail).toLowerCase();
+    setProfileLoading(true);
+    var emailStep = Promise.resolve();
+    if (emailChanged) {
+      emailStep = updateEmail(email).then(function () {
+        setSavedEmail(email);
+        updateUser({ email: email });
+      });
+    }
+    emailStep
+      .then(function () {
+        return updateProfileRequest(Object.assign({}, profile, { name: name, email: email }));
+      })
+      .then(function (saved) {
+        setProfile(saved);
+        setSavedEmail(saved.email);
+        updateUser({ name: saved.name, email: saved.email });
+        toast.success("Profile updated successfully");
+      })
+      .catch(function (error) {
+        toast.error((error && error.message) || "Failed to update profile", { id: "settings-error" });
+      })
+      .then(function () {
+        setProfileLoading(false);
+      });
+  }
+
+  function handleBusinessSave() {
+    if (businessLoading) return;
+    if (!business.name.trim()) {
+      toast.error("Business name is required");
+      return;
+    }
+    if (business.gstin.trim() && business.gstin.trim().length !== 15) {
+      toast.error("GSTIN must be 15 characters");
+      return;
+    }
+    if (business.email.trim() && !isEmail(business.email.trim())) {
+      toast.error("Enter a valid business email address");
+      return;
+    }
+    setBusinessLoading(true);
+    updateBusinessRequest(business)
+      .then(function (saved) {
+        setBusiness(saved);
         toast.success("Business details updated successfully");
+      })
+      .catch(function () {})
+      .then(function () {
+        setBusinessLoading(false);
       });
-      return;
-    }
-    if (section === "Notification preferences") {
-      updateNotificationPrefsRequest(prefs).then(function () {
+  }
+
+  function handlePrefsSave() {
+    if (prefsLoading) return;
+    setPrefsLoading(true);
+    updateNotificationPrefsRequest(prefs)
+      .then(function (saved) {
+        setPrefs(saved);
         toast.success("Notification preferences updated successfully");
+      })
+      .catch(function () {})
+      .then(function () {
+        setPrefsLoading(false);
       });
-      return;
-    }
   }
 
   function handlePasswordChange() {
@@ -141,14 +208,12 @@ function Settings() {
             <Skeleton className="h-7 w-36 mb-2" />
             <Skeleton className="h-4 w-96 max-w-full" />
           </div>
-
           <div className="bg-surface border border-border rounded-xl overflow-hidden">
             <div className="flex gap-6 px-4 md:px-6 py-4 border-b border-border">
               {[1, 2, 3, 4].map(function (n) {
                 return <Skeleton key={n} className="h-5 w-20" />;
               })}
             </div>
-
             <div className="p-4 md:p-6">
               <div className="flex flex-col gap-5 max-w-xl">
                 <div className="flex items-center gap-4">
@@ -158,7 +223,6 @@ function Settings() {
                     <Skeleton className="h-3 w-24" />
                   </div>
                 </div>
-
                 {[1, 2, 3, 4].map(function (n) {
                   return (
                     <div key={n}>
@@ -167,11 +231,28 @@ function Settings() {
                     </div>
                   );
                 })}
-
                 <Skeleton className="h-10 w-36 rounded-lg" />
               </div>
             </div>
           </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <DashboardLayout>
+        <div className="bg-surface border border-border rounded-xl p-8 flex flex-col items-center text-center gap-3">
+          <AlertCircle size={32} className="text-danger" />
+          <p className="text-sm font-semibold text-textPrimary">Could not load settings</p>
+          <p className="text-xs text-textMuted">Check your connection and try again.</p>
+          <button
+            onClick={loadData}
+            className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-semibold hover:opacity-90 transition"
+          >
+            Try again
+          </button>
         </div>
       </DashboardLayout>
     );
@@ -202,9 +283,8 @@ function Settings() {
                 </div>
 
                 <Field label="Full Name" value={profile.name} onChange={function (e) { updateProfile("name", e.target.value); }} />
-                <Field label="Email Address" value={profile.email} onChange={function(e) { updateProfile("email", e.target.value); }} type="email" />
+                <Field label="Email Address" value={profile.email} onChange={function (e) { updateProfile("email", e.target.value); }} type="email" />
                 <Field label="Phone Number" value={profile.phone} onChange={function (e) { updateProfile("phone", e.target.value); }} />
-
                 <div>
                   <label className="block text-xs font-medium text-textSecondary mb-1.5">Role</label>
                   <input
@@ -213,9 +293,8 @@ function Settings() {
                     className="w-full px-3 py-2.5 rounded-lg bg-surfaceLight border border-border text-sm text-textMuted cursor-not-allowed"
                   />
                 </div>
-
                 <button
-                  onClick={function () { handleSave("Profile"); }}
+                  onClick={handleProfileSave}
                   disabled={profileLoading}
                   className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-white text-sm font-semibold hover:opacity-90 transition w-fit disabled:opacity-50"
                 >
@@ -227,22 +306,21 @@ function Settings() {
 
             {activeTab === "business" && (
               <div className="flex flex-col gap-5 max-w-xl">
-                <Field label="Business Name" value={business.name} onChange={function(e) { updateBusiness("name", e.target.value); }} />
+                <Field label="Business Name" value={business.name} onChange={function (e) { updateBusiness("name", e.target.value); }} />
                 <Field label="GSTIN" value={business.gstin} onChange={function (e) { updateBusiness("gstin", e.target.value); }} />
                 <Field label="Business Address" value={business.address} onChange={function (e) { updateBusiness("address", e.target.value); }} />
                 <Field label="Business Email" value={business.email} onChange={function (e) { updateBusiness("email", e.target.value); }} type="email" />
                 <Field label="Business Phone" value={business.phone} onChange={function (e) { updateBusiness("phone", e.target.value); }} />
-
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <Field label="Currency" value={business.currency} onChange={function (e) { updateBusiness("currency", e.target.value); }} />
                   <Field label="Timezone" value={business.timezone} onChange={function (e) { updateBusiness("timezone", e.target.value); }} />
                 </div>
-
                 <button
-                  onClick={function () { handleSave("Business details"); }}
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-white text-sm font-semibold hover:opacity-90 transition w-fit"
+                  onClick={handleBusinessSave}
+                  disabled={businessLoading}
+                  className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-white text-sm font-semibold hover:opacity-90 transition w-fit disabled:opacity-50"
                 >
-                  <Save size={16} />
+                  {businessLoading ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                   Save Changes
                 </button>
               </div>
@@ -262,10 +340,11 @@ function Settings() {
                   );
                 })}
                 <button
-                  onClick={function () { handleSave("Notification preferences"); }}
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-white text-sm font-semibold hover:opacity-90 transition w-fit mt-5"
+                  onClick={handlePrefsSave}
+                  disabled={prefsLoading}
+                  className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-white text-sm font-semibold hover:opacity-90 transition w-fit mt-5 disabled:opacity-50"
                 >
-                  <Save size={16} />
+                  {prefsLoading ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                   Save Preferences
                 </button>
               </div>
@@ -293,7 +372,6 @@ function Settings() {
                   onChange={function (e) { setPasswords(Object.assign({}, passwords, { confirm: e.target.value })); }}
                   type={showPassword ? "text" : "password"}
                 />
-
                 <button
                   onClick={function () { setShowPassword(!showPassword); }}
                   className="flex items-center gap-2 text-xs text-textSecondary hover:text-textPrimary w-fit"
@@ -301,7 +379,6 @@ function Settings() {
                   {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
                   {showPassword ? "Hide passwords" : "Show passwords"}
                 </button>
-
                 <button
                   onClick={handlePasswordChange}
                   disabled={passwordLoading}
@@ -314,7 +391,7 @@ function Settings() {
                 <div className="pt-5 border-t border-border">
                   <p className="text-sm font-semibold text-textPrimary mb-1">Two-Factor Authentication</p>
                   <p className="text-xs text-textMuted mb-3">Add an extra layer of security to your account.</p>
-                  <button onClick={function () { toast("Two-factor authentication is coming soon", { icon: "🔒" }); }} className="px-4 py-2.5 rounded-lg bg-surfaceLight border border-border text-sm font-medium text-textSecondary hover:text-textPrimary transition w-fit">Enable 2FA</button>
+                  <button onClick={function () { toast("Two-factor authentication is coming soon", { icon: "\uD83D\uDD12" }); }} className="px-4 py-2.5 rounded-lg bg-surfaceLight border border-border text-sm font-medium text-textSecondary hover:text-textPrimary transition w-fit">Enable 2FA</button>
                 </div>
               </div>
             )}
