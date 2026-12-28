@@ -3,10 +3,11 @@ import DashboardLayout from "../components/layout/DashboardLayout";
 import ProductTable from "../components/inventory/ProductTable";
 import ProductFormModal from "../components/inventory/ProductFormModal";
 import ConfirmDialog from "../components/common/ConfirmDialog";
+import ImportCsvModal from "../components/inventory/ImportCsvModal";
 import Skeleton from "../components/common/Skeleton";
 import { getProducts, getStockStatus, addProduct, updateProduct, deleteProduct } from "../services/productService";
 import { getSuppliers } from "../services/supplierService";
-import { Search, Plus, Package, AlertTriangle, XCircle, IndianRupee } from "lucide-react";
+import { Search, Plus, Package, AlertTriangle, XCircle, IndianRupee, Upload } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 
 var PRODUCT_CATEGORIES = [
@@ -26,6 +27,7 @@ export default function Inventory() {
   const [editingProduct, setEditingProduct] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [supplierNames, setSupplierNames] = useState([]);
+  const [showImport, setShowImport] = useState(false);
 
   useEffect(() => {
     getProducts().then((data) => {
@@ -142,12 +144,15 @@ export default function Inventory() {
           <h1 className="text-2xl font-bold text-textPrimary">Inventory</h1>
           <p className="text-sm text-textMuted">Track stock levels and product movement.</p>
         </div>
-        <button
+        <div className="flex gap-2 flex-wrap">
+<button onClick={function () { setShowImport(true); }} className="bg-surface border border-border text-textPrimary font-semibold text-sm px-4 py-2 rounded-lg hover:bg-surfaceLight flex items-center gap-2 whitespace-nowrap"><Upload className="w-4 h-4" /> Import CSV</button>
+<button
           onClick={handleAddNew}
           className="bg-primary text-white font-semibold text-sm px-4 py-2 rounded-lg hover:opacity-90 flex items-center gap-2 whitespace-nowrap"
         >
           <Plus className="w-4 h-4" /> Add Product
         </button>
+</div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
@@ -221,6 +226,7 @@ export default function Inventory() {
         />
       )}
 
+      {showImport && <ImportCsvModal existingProducts={products} categories={PRODUCT_CATEGORIES} suppliers={supplierNames} onClose={() => setShowImport(false)} onImported={(added) => setProducts((prev) => prev.concat(added))} />}
       <ConfirmDialog
         open={!!deleteTarget}
         title="Delete Product"
