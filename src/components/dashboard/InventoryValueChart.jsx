@@ -1,16 +1,31 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { Loader2 } from "lucide-react";
 import { getInventoryValueSummary } from "../../services/dashboardService";
+import CardError from "./CardError";
 
 export default function InventoryValueChart() {
   const [summary, setSummary] = useState(null);
+  const [error, setError] = useState(false);
+
+  function loadData() {
+    setError(false);
+    getInventoryValueSummary()
+      .then((data) => {
+        setSummary(data);
+      })
+      .catch(() => {
+        setError(true);
+      });
+  }
 
   useEffect(() => {
-    getInventoryValueSummary().then((data) => {
-      setSummary(data);
-    });
+    loadData();
   }, []);
+
+  if (error) {
+    return <CardError title="Could not load inventory value" onRetry={loadData} className="xl:col-span-2" />;
+  }
 
   if (!summary) {
     return (
@@ -32,7 +47,7 @@ export default function InventoryValueChart() {
         </div>
       </div>
       <h2 className="text-2xl font-bold mb-4 text-textPrimary">
-        {summary.total} <span className="text-success text-sm">↗ {summary.changePercent}</span>
+        {summary.total} <span className="text-success text-sm">{"\u2197 " + summary.changePercent}</span>
       </h2>
       <ResponsiveContainer width="100%" height={200}>
         <AreaChart data={summary.series}>

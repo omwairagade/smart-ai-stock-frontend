@@ -1,16 +1,31 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { Loader2 } from "lucide-react";
 import { getStockDistribution } from "../../services/dashboardService";
+import CardError from "./CardError";
 
 export default function StockDistributionChart() {
   const [distribution, setDistribution] = useState(null);
+  const [error, setError] = useState(false);
+
+  function loadData() {
+    setError(false);
+    getStockDistribution()
+      .then((data) => {
+        setDistribution(data);
+      })
+      .catch(() => {
+        setError(true);
+      });
+  }
 
   useEffect(() => {
-    getStockDistribution().then((data) => {
-      setDistribution(data);
-    });
+    loadData();
   }, []);
+
+  if (error) {
+    return <CardError title="Could not load stock distribution" onRetry={loadData} />;
+  }
 
   if (!distribution) {
     return (
@@ -24,7 +39,6 @@ export default function StockDistributionChart() {
     <div className="bg-surface border border-border rounded-2xl p-5">
       <p className="text-sm font-semibold mb-1 text-textPrimary">Stock Distribution</p>
       <p className="text-xs text-textMuted mb-4">Current inventory health</p>
-
       <div className="flex items-center gap-4">
         <div className="relative w-28 h-28 flex-shrink-0">
           <ResponsiveContainer width="100%" height="100%">
@@ -39,7 +53,6 @@ export default function StockDistributionChart() {
             <span className="text-[10px] text-textMuted">Healthy</span>
           </div>
         </div>
-
         <div className="space-y-2 text-xs flex-1">
           {distribution.segments.map((d) => (
             <div key={d.name} className="flex justify-between items-center">

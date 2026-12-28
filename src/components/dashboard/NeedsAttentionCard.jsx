@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, ClipboardList, UserCheck, Loader2 } from "lucide-react";
 import { getAttentionAlerts } from "../../services/dashboardService";
+import CardError from "./CardError";
 
 var iconMap = {
   reorder: AlertTriangle,
@@ -14,15 +15,30 @@ var alertRoutes = {
   po: "/purchases",
   supplier: "/evaluation",
 };
+
 export default function NeedsAttentionCard() {
   const [alerts, setAlerts] = useState(null);
+  const [error, setError] = useState(false);
   const navigate = useNavigate();
 
+  function loadData() {
+    setError(false);
+    getAttentionAlerts()
+      .then((data) => {
+        setAlerts(data);
+      })
+      .catch(() => {
+        setError(true);
+      });
+  }
+
   useEffect(() => {
-    getAttentionAlerts().then((data) => {
-      setAlerts(data);
-    });
+    loadData();
   }, []);
+
+  if (error) {
+    return <CardError title="Could not load alerts" onRetry={loadData} />;
+  }
 
   if (!alerts) {
     return (
@@ -41,7 +57,6 @@ export default function NeedsAttentionCard() {
         </div>
         <span onClick={function () { navigate("/notifications"); }} className="text-xs text-primary cursor-pointer">View all</span>
       </div>
-
       <div className="space-y-2">
         {alerts.map((a) => {
           const iconBg = "bg-" + a.color + "/10";

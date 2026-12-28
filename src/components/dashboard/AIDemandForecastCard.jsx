@@ -1,15 +1,30 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Sparkles, Loader2 } from "lucide-react";
 import { getAIForecastSummary } from "../../services/dashboardService";
+import CardError from "./CardError";
 
 export default function AIDemandForecastCard() {
   const [summary, setSummary] = useState(null);
+  const [error, setError] = useState(false);
+
+  function loadData() {
+    setError(false);
+    getAIForecastSummary()
+      .then((data) => {
+        setSummary(data);
+      })
+      .catch(() => {
+        setError(true);
+      });
+  }
 
   useEffect(() => {
-    getAIForecastSummary().then((data) => {
-      setSummary(data);
-    });
+    loadData();
   }, []);
+
+  if (error) {
+    return <CardError title="Could not load the AI forecast" onRetry={loadData} />;
+  }
 
   if (!summary) {
     return (
@@ -28,7 +43,6 @@ export default function AIDemandForecastCard() {
         </span>
       </div>
       <p className="text-xs text-textMuted mb-4">Next 30 days - confidence score</p>
-
       <div className="flex items-center gap-3 mb-3">
         <h2 className="text-3xl font-bold text-secondary">{summary.confidence}%</h2>
         <div>
@@ -36,7 +50,6 @@ export default function AIDemandForecastCard() {
           <p className="text-xs text-textMuted">{summary.trendText}</p>
         </div>
       </div>
-
       <div className="w-full h-2 bg-surfaceLight rounded-full overflow-hidden">
         <div className="h-full bg-secondary rounded-full" style={{ width: summary.confidence + "%" }}></div>
       </div>

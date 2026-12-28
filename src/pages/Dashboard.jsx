@@ -10,7 +10,7 @@ import ModuleGrid from "../components/dashboard/ModuleGrid";
 import Skeleton from "../components/common/Skeleton";
 import { getDashboardStats } from "../services/dashboardService";
 import { useAuth } from "../context/AuthContext";
-import { IndianRupee, Users, ClipboardList, AlertTriangle } from "lucide-react";
+import { IndianRupee, Users, ClipboardList, AlertTriangle, AlertCircle } from "lucide-react";
 
 var iconMap = {
   inventory: IndianRupee,
@@ -32,12 +32,24 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [stats, setStats] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  function loadData() {
+    setLoading(true);
+    setError(false);
+    getDashboardStats()
+      .then((data) => {
+        setStats(data);
+        setLoading(false);
+      })
+      .catch(() => {
+        setError(true);
+        setLoading(false);
+      });
+  }
 
   useEffect(() => {
-    getDashboardStats().then((data) => {
-      setStats(data);
-      setLoading(false);
-    });
+    loadData();
   }, []);
 
   var firstName = user ? user.name.split(" ")[0] : "there";
@@ -53,7 +65,6 @@ export default function Dashboard() {
           </div>
           <Skeleton className="h-10 w-44" />
         </div>
-
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-3">
@@ -63,7 +74,6 @@ export default function Dashboard() {
             </div>
           ))}
         </div>
-
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-6">
           <div className="xl:col-span-2 bg-surface border border-border rounded-xl p-4">
             <Skeleton className="h-64 w-full" />
@@ -72,7 +82,6 @@ export default function Dashboard() {
             <Skeleton className="h-64 w-full" />
           </div>
         </div>
-
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-8">
           <div className="bg-surface border border-border rounded-xl p-4">
             <Skeleton className="h-48 w-full" />
@@ -81,11 +90,28 @@ export default function Dashboard() {
             <Skeleton className="h-48 w-full" />
           </div>
         </div>
-
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-24 w-full rounded-xl" />
           ))}
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (error) {
+    return (
+      <DashboardLayout>
+        <div className="bg-surface border border-border rounded-2xl p-8 flex flex-col items-center justify-center text-center gap-2 max-w-xl mx-auto mt-10">
+          <AlertCircle className="text-danger" size={28} />
+          <p className="text-base font-semibold text-textPrimary">Could not load the dashboard</p>
+          <p className="text-sm text-textMuted">Check your connection and try again.</p>
+          <button
+            onClick={loadData}
+            className="mt-2 bg-primary text-white font-semibold text-sm px-4 py-2 rounded-lg hover:opacity-90 transition-opacity"
+          >
+            Try again
+          </button>
         </div>
       </DashboardLayout>
     );
@@ -106,7 +132,6 @@ export default function Dashboard() {
           + New Purchase Order
         </button>
       </div>
-
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         {stats.map((s) => (
           <StatCard
@@ -120,17 +145,14 @@ export default function Dashboard() {
           />
         ))}
       </div>
-
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-6">
         <InventoryValueChart />
         <StockDistributionChart />
       </div>
-
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-8">
         <NeedsAttentionCard />
         <AIDemandForecastCard />
       </div>
-
       <ModuleGrid />
     </DashboardLayout>
   );

@@ -1,4 +1,5 @@
-﻿import { simulateRequest } from "./api";
+import { simulateRequest, apiClient, isRealApi } from "./api";
+import toast from "react-hot-toast";
 import { products, getStockStatus } from "../data/products";
 import { suppliers } from "../data/suppliers";
 import { purchaseOrders } from "../data/purchaseOrders";
@@ -9,6 +10,20 @@ import {
   attentionAlerts,
   aiForecastSummary,
 } from "../data/dashboard";
+
+function failWith(error) {
+  toast.error((error && error.message) || "Something went wrong", { id: "dashboard-error" });
+  return Promise.reject(error);
+}
+
+function fetchDashboard(path) {
+  return apiClient
+    .get("/api/dashboard/" + path)
+    .then(function (response) {
+      return response.data;
+    })
+    .catch(failWith);
+}
 
 function formatRs(n) {
   return "Rs " + Number(n).toLocaleString("en-IN");
@@ -47,6 +62,9 @@ function computeMetrics() {
 }
 
 export function getDashboardStats() {
+  if (isRealApi("dashboard")) {
+    return fetchDashboard("stats");
+  }
   var m = computeMetrics();
   var values = {
     inventory: formatRs(m.totalValue),
@@ -62,6 +80,9 @@ export function getDashboardStats() {
 }
 
 export function getInventoryValueSummary() {
+  if (isRealApi("dashboard")) {
+    return fetchDashboard("inventory-value");
+  }
   var m = computeMetrics();
   var base = inventoryValueSummary.series;
   var last = base[base.length - 1].value;
@@ -76,6 +97,9 @@ export function getInventoryValueSummary() {
 }
 
 export function getStockDistribution() {
+  if (isRealApi("dashboard")) {
+    return fetchDashboard("stock-distribution");
+  }
   var m = computeMetrics();
   var counts = [m.healthy, m.low, m.out];
   return simulateRequest({
@@ -87,6 +111,9 @@ export function getStockDistribution() {
 }
 
 export function getAttentionAlerts() {
+  if (isRealApi("dashboard")) {
+    return fetchDashboard("alerts");
+  }
   var m = computeMetrics();
   var below = m.low + m.out;
   var titles = {
@@ -107,5 +134,8 @@ export function getAttentionAlerts() {
 }
 
 export function getAIForecastSummary() {
+  if (isRealApi("dashboard")) {
+    return fetchDashboard("ai-forecast");
+  }
   return simulateRequest(aiForecastSummary);
 }
